@@ -1,0 +1,12 @@
+import {useEffect,useId,useState,type ReactNode} from 'react';
+import {Link} from 'react-router';
+import {Asset,history} from './data';
+export function useLocal<T>(key:string,init:T){const[v,set]=useState<T>(()=>{try{return JSON.parse(localStorage.getItem(key)!)??init}catch{return init}});useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(v))}catch{}},[key,v]);return[v,set]as const}
+export const fmt=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+export const Chg=({v}:{v:number})=><span className={v<0?'neg':'pos'}>{v<0?'▼':'▲'} {Math.abs(v).toFixed(2)}%</span>;
+export function Line({a,n=40,big}:{a:Asset;n?:number;big?:boolean}){const d=history(a,n),lo=Math.min(...d),hi=Math.max(...d);const[h,setH]=useState<number>();const id=useId();
+ const y=(v:number)=>38-(v-lo)/(hi-lo||1)*36,pts=d.map((v,i)=>`${i/(n-1)*100},${y(v)}`).join(' '),k=h??n-1,color=d[n-1]<d[0]?'#E36D7B':'#32BD91';
+ return <figure><svg viewBox="0 0 100 40" preserveAspectRatio="none" className={big?'chart big':'chart'} role="img" aria-label={a.name+' simulated price'} onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();setH(Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left)/r.width*(n-1)))))}} onPointerLeave={()=>setH(undefined)}><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".35"/><stop offset="1" stopColor={color} stopOpacity="0"/></linearGradient></defs>{big&&[2,14,26,38].map(g=><path key={g} className="gridline" d={`M0 ${g}H100`}/>)}<polygon fill={`url(#${id})`} points={`0,40 ${pts} 100,40`}/><polyline stroke={color} points={pts}/>{big&&h!==undefined&&<path className="cross" d={`M${k/(n-1)*100} 0V40`}/>}</svg>{big&&<figcaption><b>{fmt(d[k])} {a.unit}</b><small>High {fmt(hi)}, low {fmt(lo)}, simulated</small></figcaption>}</figure>}
+export const Panel=({title,children,ai}:{title:string;children:ReactNode;ai?:boolean})=><section className={ai?'panel ai':'panel'}><h2>{title}</h2>{children}</section>;
+export const Quotes=({list}:{list:Asset[]})=><div className="scroll"><table><tbody>{list.map(a=><tr key={a.id}><td><Link to={'/app/assets?a='+a.id}>{a.name}</Link></td><td>{fmt(a.price)} <small>{a.unit}</small></td><td><Chg v={a.chg}/></td></tr>)}</tbody></table></div>;
+export const Chips=({items,value,onPick}:{items:string[];value:string;onPick:(s:string)=>void})=><div className="chips">{items.map(i=><button key={i} aria-pressed={i===value} onClick={()=>onPick(i)}>{i}</button>)}</div>;
